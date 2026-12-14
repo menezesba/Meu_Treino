@@ -78,7 +78,7 @@
         </div>
         <div>
           <h1 class="text-base font-extrabold tracking-tight text-white leading-none">Meu Treino</h1>
-          <p class="text-[11px] text-slate-400 font-medium mt-0.5">84 exercícios • Shape em V</p>
+          <p class="text-[11px] text-slate-400 font-medium mt-0.5">113 exercícios • Shape em V</p>
         </div>
       </div>
 
@@ -631,6 +631,55 @@
     </div>
   </div>
 
+
+  <!-- ===================================================================== -->
+  <!-- MODAL: CONFIRMAR CARREGAMENTO DO PROTOCOLO SHAPE EM V                -->
+  <!-- ===================================================================== -->
+  <div id="modal-shape-v-confirm" class="fixed inset-0 z-50 hidden flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="absolute inset-0 bg-slate-950/80 backdrop-blur-sm" data-close-modal="modal-shape-v-confirm"></div>
+
+    <div class="relative z-10 w-full max-w-md bg-[#1e293b] border-t sm:border border-slate-700 rounded-t-3xl sm:rounded-3xl p-6 space-y-4 shadow-2xl">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-extrabold text-white">Carregar Protocolo Shape em V?</h3>
+        <button
+          type="button"
+          data-close-modal="modal-shape-v-confirm"
+          class="p-2 rounded-xl bg-[#0f172a] text-slate-400 hover:text-white border border-slate-700"
+          aria-label="Cancelar"
+        >
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="bg-[#0f172a] border border-amber-500/30 rounded-xl p-3.5 space-y-2 text-xs text-slate-200">
+        <p id="shape-v-confirm-summary" class="font-semibold text-amber-200"></p>
+        <p>✅ Seu <strong>histórico de treinos</strong> continua salvo, sem apagar nada.</p>
+        <p>✅ As <strong>cargas já registradas</strong> são reaproveitadas nos exercícios de mesmo nome do novo protocolo.</p>
+        <p>⚠️ Exercícios que você adicionou ou trocou manualmente sairão da programação da semana.</p>
+        <p class="text-slate-400">Dica: se quiser guardar a programação atual, exporte um backup antes de confirmar.</p>
+      </div>
+
+      <div class="grid grid-cols-2 gap-2.5 pt-1">
+        <button
+          type="button"
+          data-close-modal="modal-shape-v-confirm"
+          class="py-3.5 rounded-2xl bg-[#0f172a] hover:bg-slate-800 border border-slate-700 text-slate-200 font-bold text-sm active:scale-95 transition"
+        >
+          Cancelar
+        </button>
+        <button
+          id="btn-confirm-shape-v"
+          type="button"
+          class="py-3.5 rounded-2xl bg-[#10b981] hover:bg-emerald-400 text-slate-950 font-extrabold text-sm shadow-lg shadow-emerald-500/20 active:scale-95 transition"
+        >
+          Confirmar
+        </button>
+      </div>
+    </div>
+  </div>
+
   <!-- ===================================================================== -->
   <!-- NOTIFICAÇÃO FLUTUANTE (TOAST)                                         -->
   <!-- ===================================================================== -->
@@ -654,7 +703,7 @@
       'use strict';
 
       /* ---------------------------------------------------------------------
-       * 1. CONSTANTES E CATÁLOGO EXATO DOS 84 EXERCÍCIOS COM VÍDEOS 3D ÚNICOS
+       * 1. CONSTANTES E CATÁLOGO DE EXERCÍCIOS COM VÍDEOS 3D ÚNICOS
        * -------------------------------------------------------------------*/
       const STORAGE_KEY = 'meu_treino_app_v2';
 
@@ -677,7 +726,8 @@
         'Ombros',
         'Bíceps',
         'Tríceps',
-        'Abdômen & Panturrilha'
+        'Abdômen & Panturrilha',
+        'Cardio'
       ];
 
       const GROUP_COLORS = {
@@ -689,9 +739,10 @@
         'Bíceps':                 'bg-purple-500/15 text-purple-300 border-purple-500/30',
         'Tríceps':                'bg-pink-500/15 text-pink-300 border-pink-500/30',
         'Abdômen & Panturrilha':  'bg-teal-500/15 text-teal-300 border-teal-500/30',
+        'Cardio':                 'bg-lime-500/15 text-lime-300 border-lime-500/30',
       };
 
-      // Catálogo com 84 exercícios e links de demonstração 3D no YouTube
+      // Catálogo de exercícios com links de demonstração no YouTube
       const BASE_CATALOG = [
         // Grupo "Peito" (1 a 13)
         { id: 'ex-01', name: 'Crucifixo na Máquina (Peck Deck / Fly)', group: 'Peito', videoUrl: 'https://www.youtube.com/watch?v=MENdoLpyj7c' },
@@ -792,6 +843,39 @@
         { id: 'ex-79', name: 'Panturrilha no Degrau / Step', group: 'Abdômen & Panturrilha', videoUrl: 'https://www.youtube.com/watch?v=5Jq-RlfsoCw' },
         { id: 'ex-80', name: 'Panturrilha Sentado (Sóleos Máquina)', group: 'Abdômen & Panturrilha', videoUrl: 'https://www.youtube.com/watch?v=91bIKBrR4Wo' },
         { id: 'ex-81', name: 'Panturrilha Sentado (Barra/Smith)', group: 'Abdômen & Panturrilha', videoUrl: 'https://www.youtube.com/watch?v=lwh7Enkt-Yk' },
+
+        // Exercícios adicionados ao protocolo Shape em V (85 a 89)
+        { id: 'ex-85', name: 'Stiff com Halteres', group: 'Pernas', videoUrl: 'https://www.youtube.com/watch?v=hcfdHnvFoOc' },
+        { id: 'ex-86', name: 'Face Pull na Polia', group: 'Ombros', videoUrl: 'https://www.youtube.com/watch?v=81ckWIqeBvI' },
+        { id: 'ex-87', name: 'Elevação Lateral na Polia', group: 'Ombros', videoUrl: 'https://www.youtube.com/watch?v=BGw_YA3KiHs' },
+        { id: 'ex-88', name: 'Abdominal Infra no Banco', group: 'Abdômen & Panturrilha', videoUrl: 'https://www.youtube.com/watch?v=DoownCtb_ps' },
+        { id: 'ex-89', name: 'Caminhada Acelerada (Esteira)', group: 'Cardio', videoUrl: '' },
+
+        // Exercícios adicionados para completar o catálogo (90 a 113)
+        { id: 'ex-90', name: 'Agachamento Búlgaro com Halteres', group: 'Pernas', videoUrl: 'https://www.youtube.com/watch?v=IGf9fR4Y7Iw', rest: 120, notes: 'Pé de trás no banco, descer na vertical e empurrar com o pé da frente' },
+        { id: 'ex-91', name: 'Agachamento no Smith', group: 'Pernas', videoUrl: 'https://www.youtube.com/watch?v=1oipoiTpbJA', rest: 120, notes: 'Pés um pouco à frente da barra, descer até a coxa ficar paralela' },
+        { id: 'ex-92', name: 'Agachamento Goblet com Halter', group: 'Pernas', videoUrl: 'https://www.youtube.com/watch?v=XCbxE1uwukQ', rest: 90, notes: 'Halter junto ao peito, cotovelos entre os joelhos na descida' },
+        { id: 'ex-93', name: 'Stiff com Barra', group: 'Pernas', videoUrl: 'https://www.youtube.com/watch?v=u1E3_u2gJYE', rest: 120, notes: 'Quadril para trás, barra rente às pernas, costas retas' },
+        { id: 'ex-94', name: 'Glúteo na Polia (Coice)', group: 'Glúteos', videoUrl: 'https://www.youtube.com/watch?v=l92La5OOXTo', rest: 90, notes: 'Tronco firme, empurrar o calcanhar para trás sem arquear a lombar' },
+        { id: 'ex-95', name: 'Panturrilha em Pé (Máquina)', group: 'Abdômen & Panturrilha', videoUrl: '', rest: 60, notes: 'Joelhos estendidos, alongar bem embaixo e segurar 1s no topo' },
+        { id: 'ex-96', name: 'Panturrilha no Leg Press', group: 'Abdômen & Panturrilha', videoUrl: '', rest: 60, notes: 'Pontas dos pés na borda da plataforma, amplitude completa' },
+        { id: 'ex-97', name: 'Flexão de Braço', group: 'Peito', videoUrl: 'https://www.youtube.com/watch?v=z_y8x0nBWI8', rest: 90, notes: 'Corpo reto como prancha, peito perto do chão' },
+        { id: 'ex-98', name: 'Remada Curvada com Barra', group: 'Costas', videoUrl: 'https://www.youtube.com/watch?v=TfxJMertfsw', rest: 120, notes: 'Tronco inclinado, puxar a barra ao abdômen fechando as escápulas' },
+        { id: 'ex-99', name: 'Remada Unilateral com Halter (Serrote)', group: 'Costas', videoUrl: 'https://www.youtube.com/watch?v=m4h4jT9patY', rest: 90, notes: 'Joelho e mão no banco, puxar o halter em direção ao quadril' },
+        { id: 'ex-100', name: 'Remada Cavalinho (Barra T)', group: 'Costas', videoUrl: 'https://www.youtube.com/watch?v=A-CMRaDrWZQ', rest: 120, notes: 'Coluna neutra, puxar o pegador ao abdômen sem levantar o tronco' },
+        { id: 'ex-101', name: 'Puxada Supinada', group: 'Costas', videoUrl: 'https://www.youtube.com/watch?v=GEeQMeB5Hag', rest: 90, notes: 'Pegada supinada na largura dos ombros, puxar até o peito' },
+        { id: 'ex-102', name: 'Supino Fechado com Barra', group: 'Tríceps', videoUrl: 'https://www.youtube.com/watch?v=ZiemT4r4DcU', rest: 120, notes: 'Mãos na largura dos ombros, cotovelos rentes ao corpo' },
+        { id: 'ex-103', name: 'Mergulho nas Paralelas', group: 'Tríceps', videoUrl: 'https://www.youtube.com/watch?v=LJz40nTE_sI', rest: 120, notes: 'Descer até 90° no cotovelo, tronco levemente inclinado' },
+        { id: 'ex-104', name: 'Desenvolvimento com Barra (Militar)', group: 'Ombros', videoUrl: 'https://www.youtube.com/watch?v=EuQAfhXBEvs', rest: 120, notes: 'Abdômen e glúteos firmes, empurrar a barra rente ao rosto' },
+        { id: 'ex-105', name: 'Remada Alta com Barra', group: 'Ombros', videoUrl: 'https://www.youtube.com/watch?v=x0jHyTOsbow', rest: 90, notes: 'Puxar a barra rente ao corpo até a altura do peito, cotovelos altos' },
+        { id: 'ex-106', name: 'Rosca no Banco Inclinado', group: 'Bíceps', videoUrl: 'https://www.youtube.com/watch?v=2fhZZdpHLts', rest: 90, notes: 'Braços pendurados atrás do tronco, sem balançar os ombros' },
+        { id: 'ex-107', name: 'Abdominal na Polia (Cable Crunch)', group: 'Abdômen & Panturrilha', videoUrl: 'https://www.youtube.com/watch?v=BKU0AQEDZNg', rest: 60, notes: 'Ajoelhado com a corda junto à cabeça, enrolar o tronco sem mexer o quadril' },
+        { id: 'ex-108', name: 'Elevação de Pernas Suspenso', group: 'Abdômen & Panturrilha', videoUrl: 'https://www.youtube.com/watch?v=1vVDYz7-ZTQ', rest: 60, notes: 'Sem balançar, enrolar o quadril no topo do movimento' },
+        { id: 'ex-109', name: 'Prancha Lateral', group: 'Abdômen & Panturrilha', videoUrl: 'https://www.youtube.com/watch?v=Ojmwm5sRm98', rest: 60, notes: 'Corpo alinhado de lado, quadril alto sem cair' },
+        { id: 'ex-110', name: 'Bicicleta Ergométrica', group: 'Cardio', videoUrl: '', rest: 0, notes: 'Banco na altura do quadril, ritmo constante' },
+        { id: 'ex-111', name: 'Elíptico (Transport)', group: 'Cardio', videoUrl: '', rest: 0, notes: 'Postura ereta, empurrar com o pé inteiro' },
+        { id: 'ex-112', name: 'Remo Ergômetro', group: 'Cardio', videoUrl: 'https://www.youtube.com/watch?v=vy7BjWTOT9I', rest: 0, notes: 'Pernas primeiro, depois tronco e braços; volta na ordem inversa' },
+        { id: 'ex-113', name: 'Corrida na Esteira', group: 'Cardio', videoUrl: 'https://www.youtube.com/watch?v=Cmlq9Wk4zrs', rest: 0, notes: 'Começar caminhando para aquecer, inclinação leve' },
       ];
 
       /* ---------------------------------------------------------------------
@@ -799,65 +883,165 @@
        * -------------------------------------------------------------------*/
       const SHAPE_V_PROTOCOL = {
         seg: {
-          title: 'Shape em V — Peito (Ênfase Superior)',
+          title: 'Shape em V — Peito + Ombro Lateral + Tríceps',
           items: [
-            { exerciseId: 'ex-07', sets: '4', reps: '8-12', notes: 'Foco na porção superior/clavicular para ampliar o tronco' },
-            { exerciseId: 'ex-04', sets: '4', reps: '8-12', notes: 'Cadência controlada na descida' },
-            { exerciseId: 'ex-11', sets: '3', reps: '12-15', notes: 'Alongar bem o peitoral na abertura' },
-            { exerciseId: 'ex-13', sets: '3', reps: '12-15', notes: 'Trazer de baixo para cima fechando no topo' },
-            { exerciseId: 'ex-01', sets: '3', reps: '12-15', notes: 'Pico de contração de 1s no centro' }
+            { exerciseId: 'ex-07', sets: '4', reps: '8-12', rest: 120, notes: 'Foco na porção superior/clavicular para ampliar o tronco' },
+            { exerciseId: 'ex-04', sets: '3', reps: '8-12', rest: 120, notes: 'Cadência controlada na descida' },
+            { exerciseId: 'ex-13', sets: '3', reps: '12-15', rest: 90, notes: 'Trazer de baixo para cima fechando no topo' },
+            { exerciseId: 'ex-47', sets: '4', reps: '12-15', rest: 90, notes: 'Exercício-chave para alargar a linha superior' },
+            { exerciseId: 'ex-66', sets: '3', reps: '10-12', rest: 90, notes: 'Abrir a corda no final do movimento' },
+            { exerciseId: 'ex-89', sets: '1', reps: '15 min', rest: 0, notes: 'Cardio final: ritmo acelerado, inclinação leve se possível' }
           ]
         },
         ter: {
-          title: 'Shape em V — Costas / Dorsais (Largura)',
+          title: 'Shape em V — Costas + Bíceps + Abdômen',
           items: [
-            { exerciseId: 'ex-14', sets: '4', reps: '8-12', notes: 'Exercício-chave: abrir bem as dorsais no topo' },
-            { exerciseId: 'ex-15', sets: '4', reps: '10-12', notes: 'Puxar até o peito sem balançar o tronco' },
-            { exerciseId: 'ex-82', sets: '4', reps: '8-12', notes: 'Cotovelos rentes ao corpo para focar no latíssimo' },
-            { exerciseId: 'ex-22', sets: '3', reps: '12-15', notes: 'Isolamento máximo das asas (dorsais)' },
-            { exerciseId: 'ex-84', sets: '3', reps: '10-12', notes: 'Fortalecimento lombar e postura' }
+            { exerciseId: 'ex-14', sets: '4', reps: '8-12', rest: 120, notes: 'Exercício-chave: abrir bem as dorsais no topo' },
+            { exerciseId: 'ex-82', sets: '4', reps: '8-12', rest: 120, notes: 'Cotovelos rentes ao corpo para focar no latíssimo' },
+            { exerciseId: 'ex-15', sets: '3', reps: '10-12', rest: 90, notes: 'Puxar até o peito sem balançar o tronco' },
+            { exerciseId: 'ex-22', sets: '3', reps: '12-15', rest: 90, notes: 'Isolamento máximo das asas (dorsais)' },
+            { exerciseId: 'ex-55', sets: '3', reps: '8-12', rest: 90, notes: 'Cotovelos fixos ao lado do corpo' },
+            { exerciseId: 'ex-74', sets: '3', reps: '45s', rest: 60, notes: 'Ativar transverso para cintura fina' },
+            { exerciseId: 'ex-89', sets: '1', reps: '15 min', rest: 0, notes: 'Cardio final: ritmo acelerado, inclinação leve se possível' }
           ]
         },
         qua: {
-          title: 'Shape em V — Pernas (Base Proporcional)',
+          title: 'Shape em V — Pernas Completo',
           items: [
-            { exerciseId: 'ex-24', sets: '4', reps: '8-12', notes: 'Amplitude completa com controle' },
-            { exerciseId: 'ex-30', sets: '4', reps: '10-12', notes: 'Sem travar os joelhos no topo' },
-            { exerciseId: 'ex-34', sets: '4', reps: '12-15', notes: 'Segurar 1s na extensão máxima' },
-            { exerciseId: 'ex-36', sets: '4', reps: '10-12', notes: 'Quadril firme no banco' },
-            { exerciseId: 'ex-79', sets: '4', reps: '15-20', notes: 'Alongar bem o calcanhar embaixo' }
+            { exerciseId: 'ex-24', sets: '4', reps: '8-10', rest: 120, notes: 'Amplitude completa com controle' },
+            { exerciseId: 'ex-30', sets: '3', reps: '10-12', rest: 120, notes: 'Sem travar os joelhos no topo' },
+            { exerciseId: 'ex-85', sets: '3', reps: '10-12', rest: 120, notes: 'Quadril para trás, costas retas, halteres rente às pernas' },
+            { exerciseId: 'ex-36', sets: '3', reps: '10-12', rest: 90, notes: 'Quadril firme no banco' },
+            { exerciseId: 'ex-34', sets: '2', reps: '12-15', rest: 90, notes: 'Segurar 1s na extensão máxima' },
+            { exerciseId: 'ex-79', sets: '4', reps: '15-20', rest: 60, notes: 'Alongar bem o calcanhar embaixo' },
+            { exerciseId: 'ex-89', sets: '1', reps: '15 min', rest: 0, notes: 'Cardio final: ritmo acelerado, inclinação leve se possível' }
           ]
         },
         qui: {
-          title: 'Shape em V — Ombros (Largura Lateral)',
+          title: 'Shape em V — Ombros + Peito + Abdômen',
           items: [
-            { exerciseId: 'ex-45', sets: '4', reps: '8-12', notes: 'Base de força para deltoides' },
-            { exerciseId: 'ex-47', sets: '4', reps: '12-15', notes: 'Exercício-chave para alargar a linha superior' },
-            { exerciseId: 'ex-48', sets: '3', reps: '12-15', notes: 'Sem roubar com impulso do tronco' },
-            { exerciseId: 'ex-51', sets: '3', reps: '10-12', notes: 'Tensão constante na polia' },
-            { exerciseId: 'ex-52', sets: '4', reps: '12-15', notes: 'Deltoide posterior para aspecto 3D' }
+            { exerciseId: 'ex-45', sets: '4', reps: '8-12', rest: 120, notes: 'Base de força para deltoides' },
+            { exerciseId: 'ex-48', sets: '3', reps: '12-15', rest: 90, notes: 'Sem roubar com impulso do tronco' },
+            { exerciseId: 'ex-52', sets: '3', reps: '12-15', rest: 90, notes: 'Deltoide posterior para aspecto 3D' },
+            { exerciseId: 'ex-86', sets: '3', reps: '12-15', rest: 90, notes: 'Polia na altura do rosto, cotovelos altos, abrir a corda no final' },
+            { exerciseId: 'ex-01', sets: '3', reps: '12-15', rest: 90, notes: 'Pico de contração de 1s no centro' },
+            { exerciseId: 'ex-76', sets: '3', reps: '15', rest: 60, notes: 'Evitar cargas pesadas nos oblíquos' },
+            { exerciseId: 'ex-89', sets: '1', reps: '15 min', rest: 0, notes: 'Cardio final: ritmo acelerado, inclinação leve se possível' }
           ]
         },
         sex: {
-          title: 'Shape em V — Braços + Core (Cintura Fina)',
+          title: 'Shape em V — Braços + Dorsais + Abdômen',
           items: [
-            { exerciseId: 'ex-66', sets: '4', reps: '10-12', notes: 'Abrir a corda no final do movimento' },
-            { exerciseId: 'ex-69', sets: '4', reps: '10-12', notes: 'Alongar bem a cabeça longa do tríceps' },
-            { exerciseId: 'ex-55', sets: '4', reps: '8-12', notes: 'Cotovelos fixos ao lado do corpo' },
-            { exerciseId: 'ex-59', sets: '4', reps: '10-12', notes: 'Foco em braquial e antebraço' },
-            { exerciseId: 'ex-74', sets: '3', reps: '45s', notes: 'Ativar transverso para cintura fina' },
-            { exerciseId: 'ex-76', sets: '3', reps: '15', notes: 'Evitar cargas pesadas nos oblíquos' }
+            { exerciseId: 'ex-14', sets: '3', reps: '10-12', rest: 120, notes: 'Exercício-chave: abrir bem as dorsais no topo' },
+            { exerciseId: 'ex-69', sets: '3', reps: '10-12', rest: 90, notes: 'Alongar bem a cabeça longa do tríceps' },
+            { exerciseId: 'ex-59', sets: '3', reps: '10-12', rest: 90, notes: 'Foco em braquial e antebraço' },
+            { exerciseId: 'ex-66', sets: '2', reps: '12-15', rest: 90, notes: 'Abrir a corda no final do movimento' },
+            { exerciseId: 'ex-87', sets: '3', reps: '12-15', rest: 90, notes: 'De lado para a polia baixa, cabo à frente do corpo, subir até a altura do ombro' },
+            { exerciseId: 'ex-88', sets: '3', reps: '15', rest: 60, notes: 'Enrolar o quadril no topo, descer sem encostar os pés' },
+            { exerciseId: 'ex-89', sets: '1', reps: '15 min', rest: 0, notes: 'Cardio final: ritmo acelerado, inclinação leve se possível' }
           ]
         },
         sab: {
           title: 'Descanso Ativo / Cardio Opcional',
-          items: []
+          items: [
+            { exerciseId: 'ex-89', sets: '1', reps: '15 min', rest: 0, notes: 'Opcional: ritmo acelerado, inclinação leve se possível' }
+          ]
         },
         dom: {
           title: 'Descanso Total',
           items: []
         }
       };
+
+
+      /* ---------------------------------------------------------------------
+       * 2b. REGISTRO POR SÉRIE, DESCANSO E MIGRAÇÃO DE DADOS ANTIGOS
+       * -------------------------------------------------------------------*/
+      function parseSetsCount(ex) {
+        const n = parseInt(String(ex && ex.sets || '').replace(',', '.'), 10);
+        if (!Number.isFinite(n) || n < 1) return 1;
+        return Math.min(n, 10);
+      }
+
+      function parseNumber(value) {
+        const n = parseFloat(String(value == null ? '' : value).replace(',', '.'));
+        return Number.isFinite(n) ? n : 0;
+      }
+
+      function defaultRestSeconds(ex) {
+        const name = normalizeText(ex && ex.name);
+        if (!name) return 90;
+        if (name.includes('caminhada') || name.includes('prancha') ||
+            name.includes('abdominal') || name.includes('panturrilha')) return 60;
+        const compounds = ['supino', 'agachamento', 'leg press', 'desenvolvimento',
+          'puxada', 'remada', 'stiff', 'levantamento', 'barra fixa', 'afundo'];
+        if (compounds.some(c => name.includes(c))) return 120;
+        return 90;
+      }
+
+      // Garante setLogs (carga/reps por série) e restSeconds em qualquer
+      // exercício, migrando a carga única antiga para a primeira série.
+      function normalizeExercise(ex) {
+        if (!ex || typeof ex !== 'object') return ex;
+        const count = parseSetsCount(ex);
+        let logs = Array.isArray(ex.setLogs) ? ex.setLogs : [];
+        logs = logs.slice(0, count).map(log => ({
+          weight: log && log.weight != null ? String(log.weight) : '',
+          reps: log && log.reps != null ? String(log.reps) : ''
+        }));
+        while (logs.length < count) logs.push({ weight: '', reps: '' });
+        const hadLogs = Array.isArray(ex.setLogs) && ex.setLogs.some(l => l && (l.weight || l.reps));
+        if (!hadLogs && ex.weight) {
+          logs[0].weight = String(ex.weight);
+        }
+        ex.setLogs = logs;
+        const rest = parseInt(ex.restSeconds, 10);
+        ex.restSeconds = Number.isFinite(rest) && rest >= 0 ? rest : defaultRestSeconds(ex);
+        syncExerciseWeight(ex);
+        return ex;
+      }
+
+      // Mantém o campo antigo "weight" como a maior carga registrada nas
+      // séries (compatibilidade com histórico e backups antigos).
+      function syncExerciseWeight(ex) {
+        if (!ex || !Array.isArray(ex.setLogs)) return;
+        let top = '';
+        let topValue = 0;
+        ex.setLogs.forEach(log => {
+          const v = parseNumber(log.weight);
+          if (v > topValue) { topValue = v; top = String(log.weight); }
+        });
+        if (top) ex.weight = top;
+      }
+
+      function exerciseVolume(ex) {
+        if (!ex || !Array.isArray(ex.setLogs)) {
+          return parseNumber(ex && ex.weight) * parseNumber(ex && ex.reps) * parseSetsCount(ex || {});
+        }
+        return ex.setLogs.reduce((sum, log) => sum + parseNumber(log.weight) * parseNumber(log.reps), 0);
+      }
+
+      function formatSetLogs(ex) {
+        if (!ex || !Array.isArray(ex.setLogs)) return '';
+        const parts = ex.setLogs
+          .map(log => {
+            if (!log.weight && !log.reps) return '';
+            return `${log.weight || '0'} kg × ${log.reps || '0'}`;
+          })
+          .filter(Boolean);
+        return parts.join(' • ');
+      }
+
+      function normalizeState(state) {
+        if (!state || typeof state !== 'object') return state;
+        WEEKDAYS.forEach(d => {
+          const day = state.days && state.days[d.key];
+          if (day && Array.isArray(day.exercises)) {
+            day.exercises.forEach(normalizeExercise);
+          }
+        });
+        return state;
+      }
 
       function buildShapeVWeekPlan() {
         const days = {};
@@ -873,12 +1057,15 @@
               sets: item.sets || '4',
               reps: item.reps || '12',
               weight: '',
+              setLogs: [],
+              restSeconds: typeof item.rest === 'number' ? item.rest : null,
               notes: item.notes || '',
               videoUrl: cat ? cat.videoUrl : '',
               customUrl: '',
               completed: false
             };
           });
+          exercises.forEach(normalizeExercise);
           days[day.key] = {
             title: proto.title,
             exercises
@@ -892,8 +1079,8 @@
        * -------------------------------------------------------------------*/
       function createDefaultState() {
         return {
-          version: 4,
-          planPresetVersion: 3,
+          version: 5,
+          planPresetVersion: 4,
           days: buildShapeVWeekPlan(),
           customExercises: [],
           history: [],
@@ -931,9 +1118,9 @@
           }
           if (!Array.isArray(parsed.history)) parsed.history = [];
 
-          parsed.planPresetVersion = 3;
-          parsed.version = 4;
-          return parsed;
+          parsed.planPresetVersion = 4;
+          parsed.version = 5;
+          return normalizeState(parsed);
         } catch (err) {
           console.error('Erro ao carregar dados do localStorage:', err);
           return createDefaultState();
@@ -949,17 +1136,59 @@
         }
       }
 
+      // Abre a confirmação antes de substituir a programação atual.
+      // O histórico é sempre preservado; as cargas já registradas são
+      // reaproveitadas nos exercícios de mesmo nome do novo protocolo.
       function applyShapeVProtocol() {
-        const hasExisting = WEEKDAYS.some(d => appState.days[d.key].exercises.length > 0);
-        if (hasExisting) {
-          const ok = confirm('Isso vai substituir a programação atual de Segunda a Sexta pelo Protocolo Shape em V (5 dias), mantendo seu histórico salvo. Deseja continuar?');
-          if (!ok) return;
+        const totalCurrent = WEEKDAYS.reduce(
+          (sum, d) => sum + appState.days[d.key].exercises.length, 0);
+        const summaryEl = document.getElementById('shape-v-confirm-summary');
+        if (summaryEl) {
+          summaryEl.textContent = totalCurrent > 0
+            ? `Sua programação atual (${totalCurrent} exercícios na semana) será substituída pelo novo Protocolo Shape em V.`
+            : 'O novo Protocolo Shape em V será carregado na sua semana.';
         }
-        appState.days = buildShapeVWeekPlan();
+        openModal('modal-shape-v-confirm');
+      }
+
+      function confirmApplyShapeVProtocol() {
+        // Guarda cargas/registro por série e links personalizados por nome
+        const savedByName = {};
+        WEEKDAYS.forEach(d => {
+          appState.days[d.key].exercises.forEach(ex => {
+            const key = normalizeText(ex.name);
+            const hasData = (Array.isArray(ex.setLogs) && ex.setLogs.some(l => l.weight || l.reps)) || ex.weight;
+            if (hasData && !savedByName[key]) {
+              savedByName[key] = {
+                setLogs: Array.isArray(ex.setLogs)
+                  ? ex.setLogs.map(l => ({ weight: l.weight || '', reps: l.reps || '' }))
+                  : [],
+                weight: ex.weight || '',
+                customUrl: ex.customUrl || ''
+              };
+            }
+          });
+        });
+
+        const newDays = buildShapeVWeekPlan();
+        WEEKDAYS.forEach(d => {
+          newDays[d.key].exercises.forEach(ex => {
+            const saved = savedByName[normalizeText(ex.name)];
+            if (saved) {
+              if (saved.setLogs.length) ex.setLogs = saved.setLogs;
+              if (saved.weight) ex.weight = saved.weight;
+              if (saved.customUrl) ex.customUrl = saved.customUrl;
+              normalizeExercise(ex);
+            }
+          });
+        });
+
+        appState.days = newDays;
         selectedDay = 'seg';
         saveState();
+        closeModal('modal-shape-v-confirm');
         renderApp();
-        showToast('Protocolo Shape em V (5 dias) carregado!');
+        showToast('Novo Protocolo Shape em V carregado!');
       }
 
       function formatLocalDate(dateValue) {
@@ -993,7 +1222,7 @@
           const exercises = Array.isArray(item.exercises) ? item.exercises : [];
           const exerciseHtml = exercises.map(ex => `
             <div class="flex items-start justify-between gap-3 py-2 border-t border-slate-700/60">
-              <div class="min-w-0"><div class="text-xs font-bold text-slate-100">${escapeHtml(ex.name)}</div><div class="text-[11px] text-slate-400 mt-0.5">${escapeHtml(ex.sets || 'Séries não informadas')} séries • ${escapeHtml(ex.reps || 'Reps não informadas')} reps</div>${ex.notes ? `<div class="text-[11px] text-slate-500 mt-0.5">${escapeHtml(ex.notes)}</div>` : ''}</div>
+              <div class="min-w-0"><div class="text-xs font-bold text-slate-100">${escapeHtml(ex.name)}</div><div class="text-[11px] text-slate-400 mt-0.5">${escapeHtml(ex.sets || 'Séries não informadas')} séries • ${escapeHtml(ex.reps || 'Reps não informadas')} reps</div>${formatSetLogs(ex) ? `<div class="text-[11px] text-emerald-300/90 mt-0.5">${escapeHtml(formatSetLogs(ex))}${ex.volume ? ` • Volume: ${escapeHtml(ex.volume)} kg` : ''}</div>` : ''}${ex.notes ? `<div class="text-[11px] text-slate-500 mt-0.5">${escapeHtml(ex.notes)}</div>` : ''}</div>
               <div class="text-xs font-extrabold text-[#10b981] whitespace-nowrap">${escapeHtml(ex.weight || 'Sem carga')} ${ex.weight ? 'kg' : ''}</div>
             </div>`).join('');
           return `<article class="rounded-2xl bg-[#1e293b] border border-slate-700 p-3.5">
@@ -1040,10 +1269,16 @@
         const dayMeta = WEEKDAYS[dayIndex];
         const now = new Date();
         const date = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')}`;
-        const snapshot = completed.map(ex => ({
-          name: ex.name, group: ex.group || '', sets: ex.sets || '', reps: ex.reps || '',
-          weight: ex.weight || '', notes: ex.notes || '', videoUrl: resolveYouTubeUrl(ex)
-        }));
+        const snapshot = completed.map(ex => {
+          normalizeExercise(ex);
+          return {
+            name: ex.name, group: ex.group || '', sets: ex.sets || '', reps: ex.reps || '',
+            weight: ex.weight || '', notes: ex.notes || '', videoUrl: resolveYouTubeUrl(ex),
+            setLogs: ex.setLogs.map(l => ({ weight: l.weight || '', reps: l.reps || '' })),
+            restSeconds: ex.restSeconds,
+            volume: Math.round(exerciseVolume(ex))
+          };
+        });
         if (!Array.isArray(appState.history)) appState.history = [];
         appState.history.push({
           id: generateUid(), date, time: now.toLocaleTimeString('pt-BR', {hour:'2-digit', minute:'2-digit'}),
@@ -1063,6 +1298,7 @@
       }
 
       let appState = loadState();
+      saveState(); // grava já migrado (registro por série/descanso) no localStorage
       let selectedDay = getTodayKey();
       let catalogFilterGroup = 'Todos';
       let catalogSearchTerm = '';
@@ -1198,6 +1434,7 @@
       function renderWorkoutList() {
         const listEl = document.getElementById('workout-list');
         const exercises = appState.days[selectedDay].exercises;
+        exercises.forEach(normalizeExercise);
 
         if (exercises.length === 0) {
           listEl.innerHTML = `
@@ -1338,18 +1575,66 @@
                 </label>
 
                 <label class="bg-[#0f172a] border border-slate-700/90 focus-within:border-[#10b981] rounded-xl px-3 py-2 flex flex-col">
-                  <span class="text-[10px] uppercase tracking-wider font-bold text-slate-400">Carga (kg)</span>
+                  <span class="text-[10px] uppercase tracking-wider font-bold text-slate-400">Descanso (s)</span>
                   <input
                     type="text"
-                    inputmode="decimal"
-                    data-field="weight"
+                    inputmode="numeric"
+                    data-field="restSeconds"
                     data-uid="${ex.uid}"
-                    value="${escapeHtml(ex.weight)}"
-                    placeholder="0"
+                    value="${ex.restSeconds}"
+                    placeholder="90"
                     class="w-full bg-transparent text-lg font-extrabold text-[#10b981] placeholder-slate-600 outline-none mt-0.5"
                   />
                 </label>
               </div>
+
+              <!-- Registro por série: carga e repetições feitas -->
+              <div class="space-y-1.5">
+                <div class="text-[10px] uppercase tracking-wider font-bold text-slate-400">Registro por série</div>
+                ${(Array.isArray(ex.setLogs) ? ex.setLogs : []).map((log, setIndex) => `
+                <div class="grid grid-cols-[64px_1fr_1fr] gap-2 items-center">
+                  <span class="text-xs font-bold text-slate-300">Série ${setIndex + 1}</span>
+                  <label class="bg-[#0f172a] border border-slate-700/90 focus-within:border-[#10b981] rounded-xl px-3 py-2 flex items-center gap-1.5">
+                    <input
+                      type="text"
+                      inputmode="decimal"
+                      data-set-field="weight"
+                      data-set-index="${setIndex}"
+                      data-uid="${ex.uid}"
+                      value="${escapeHtml(log.weight)}"
+                      placeholder="0"
+                      aria-label="Carga da série ${setIndex + 1} em kg"
+                      class="w-full bg-transparent text-base font-extrabold text-[#10b981] placeholder-slate-600 outline-none"
+                    />
+                    <span class="text-[10px] font-bold text-slate-500">kg</span>
+                  </label>
+                  <label class="bg-[#0f172a] border border-slate-700/90 focus-within:border-[#10b981] rounded-xl px-3 py-2 flex items-center gap-1.5">
+                    <input
+                      type="text"
+                      inputmode="numeric"
+                      data-set-field="reps"
+                      data-set-index="${setIndex}"
+                      data-uid="${ex.uid}"
+                      value="${escapeHtml(log.reps)}"
+                      placeholder="0"
+                      aria-label="Repetições feitas na série ${setIndex + 1}"
+                      class="w-full bg-transparent text-base font-extrabold text-white placeholder-slate-600 outline-none"
+                    />
+                    <span class="text-[10px] font-bold text-slate-500">reps</span>
+                  </label>
+                </div>`).join('')}
+              </div>
+
+              <!-- Iniciar descanso deste exercício -->
+              ${Number(ex.restSeconds) > 0 ? `
+              <button
+                type="button"
+                data-action="start-rest"
+                data-uid="${ex.uid}"
+                class="w-full py-3 px-3.5 rounded-xl bg-[#0f172a] hover:bg-slate-800 border border-[#10b981]/40 text-emerald-300 font-extrabold text-sm active:scale-[0.98] transition flex items-center justify-center gap-2"
+              >
+                <span>⏱ Iniciar descanso de ${ex.restSeconds}s</span>
+              </button>` : ''}
 
               <!-- Observações -->
               <div>
@@ -1505,12 +1790,15 @@
           sets: '4',
           reps: '12',
           weight: '',
-          notes: '',
+          setLogs: [],
+          restSeconds: typeof catalogItem.rest === 'number' ? catalogItem.rest : null,
+          notes: catalogItem.notes || '',
           videoUrl: catalogItem.videoUrl || '',
           customUrl: catalogItem.customUrl || '',
           completed: false,
         };
 
+        normalizeExercise(newEntry);
         appState.days[selectedDay].exercises.push(newEntry);
         saveState();
         renderApp();
@@ -1566,6 +1854,9 @@
           ...ex,
           uid: generateUid(),
           completed: false,
+          setLogs: Array.isArray(ex.setLogs)
+            ? ex.setLogs.map(l => ({ weight: l.weight || '', reps: l.reps || '' }))
+            : [],
         }));
 
         if (mode === 'replace') {
@@ -1731,8 +2022,9 @@
           saveState();
         });
 
-        // Botão carregar Protocolo Shape em V
+        // Botão carregar Protocolo Shape em V (abre confirmação)
         document.getElementById('btn-load-shape-v').addEventListener('click', applyShapeVProtocol);
+        document.getElementById('btn-confirm-shape-v').addEventListener('click', confirmApplyShapeVProtocol);
 
         // Reiniciar check-ins
         document.getElementById('btn-reset-checkins').addEventListener('click', () => {
@@ -1803,6 +2095,15 @@
             saveState();
             renderApp();
             showToast(`${removed.name} removido.`);
+          } else if (action === 'start-rest') {
+            const ex = exercises[idx];
+            const secs = parseInt(ex.restSeconds, 10);
+            if (Number.isFinite(secs) && secs > 0) {
+              resetTimer(secs);
+              updateTimerUI();
+              openModal('modal-timer');
+              startTimer();
+            }
           } else if (action === 'edit-yt') {
             const ex = exercises[idx];
             document.getElementById('yt-modal-uid').value = ex.uid;
@@ -1812,8 +2113,22 @@
           }
         });
 
-        // Edição inline de Séries, Reps, Carga e Observações
+        // Edição inline de Séries, Reps, Descanso e Observações
         workoutListEl.addEventListener('input', e => {
+          const setInput = e.target.closest('input[data-set-field]');
+          if (setInput) {
+            const ex = appState.days[selectedDay].exercises.find(item => item.uid === setInput.dataset.uid);
+            if (!ex) return;
+            normalizeExercise(ex);
+            const setIndex = parseInt(setInput.dataset.setIndex, 10);
+            if (ex.setLogs[setIndex]) {
+              ex.setLogs[setIndex][setInput.dataset.setField] = setInput.value;
+              syncExerciseWeight(ex);
+              saveState();
+            }
+            return;
+          }
+
           const input = e.target.closest('input[data-field]');
           if (!input) return;
 
@@ -1822,8 +2137,24 @@
           const ex = appState.days[selectedDay].exercises.find(item => item.uid === uid);
           if (!ex) return;
 
-          ex[field] = input.value;
+          if (field === 'restSeconds') {
+            const secs = parseInt(input.value, 10);
+            ex.restSeconds = Number.isFinite(secs) && secs >= 0 ? secs : 0;
+          } else {
+            ex[field] = input.value;
+          }
           saveState();
+        });
+
+        // Ao sair do campo Séries, ajusta as linhas de registro por série
+        workoutListEl.addEventListener('change', e => {
+          const input = e.target.closest('input[data-field="sets"]');
+          if (!input) return;
+          const ex = appState.days[selectedDay].exercises.find(item => item.uid === input.dataset.uid);
+          if (!ex) return;
+          normalizeExercise(ex);
+          saveState();
+          renderWorkoutList();
         });
 
         // Modal de edição de link do YouTube
@@ -2012,12 +2343,13 @@
                 }
               });
 
-              appState = {
-                version: 4,
+              appState = normalizeState({
+                version: 5,
+                planPresetVersion: 4,
                 days: imported.days,
                 customExercises: Array.isArray(imported.customExercises) ? imported.customExercises : [],
                 history: Array.isArray(imported.history) ? imported.history : [],
-              };
+              });
 
               saveState();
               renderApp();
@@ -2043,7 +2375,7 @@
         // Fechar modais com tecla Escape
         document.addEventListener('keydown', e => {
           if (e.key === 'Escape') {
-            ['modal-catalog', 'modal-youtube-link', 'modal-copy', 'modal-timer', 'modal-backup', 'modal-history'].forEach(closeModal);
+            ['modal-catalog', 'modal-youtube-link', 'modal-copy', 'modal-timer', 'modal-backup', 'modal-history', 'modal-shape-v-confirm'].forEach(closeModal);
           }
         });
       }
