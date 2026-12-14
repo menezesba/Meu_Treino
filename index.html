@@ -60,6 +60,22 @@
     input[type="number"] {
       -moz-appearance: textfield;
     }
+
+    /* Celebração ao finalizar o treino */
+    @keyframes celebration-pop {
+      0% { transform: scale(0.7); opacity: 0; }
+      60% { transform: scale(1.05); opacity: 1; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    @keyframes celebration-trophy {
+      0%, 100% { transform: translateY(0) rotate(-4deg); }
+      50% { transform: translateY(-10px) rotate(4deg); }
+    }
+    .celebration-card { animation: celebration-pop 0.45s ease-out both; }
+    .celebration-trophy { animation: celebration-trophy 1.2s ease-in-out infinite; display: inline-block; }
+    @media (prefers-reduced-motion: reduce) {
+      .celebration-card, .celebration-trophy { animation: none; }
+    }
   </style>
 </head>
 <body class="bg-[#0f172a] text-slate-100 min-h-screen flex flex-col antialiased selection:bg-emerald-500/30 selection:text-emerald-200">
@@ -680,6 +696,45 @@
     </div>
   </div>
 
+
+  <!-- ===================================================================== -->
+  <!-- MODAL: CELEBRAÇÃO AO FINALIZAR O TREINO                              -->
+  <!-- ===================================================================== -->
+  <div id="modal-celebration" class="fixed inset-0 z-50 hidden flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="celebration-title">
+    <div class="absolute inset-0 bg-slate-950/80 backdrop-blur-sm" data-close-modal="modal-celebration"></div>
+    <canvas id="celebration-confetti" class="absolute inset-0 w-full h-full pointer-events-none" aria-hidden="true"></canvas>
+
+    <div class="celebration-card relative z-10 w-full max-w-sm bg-[#1e293b] border border-emerald-500/40 rounded-3xl p-6 space-y-4 shadow-2xl text-center">
+      <div class="text-6xl leading-none" aria-hidden="true"><span class="celebration-trophy">🏆</span></div>
+      <div class="space-y-1.5">
+        <h3 id="celebration-title" class="text-xl font-extrabold text-white">Parabéns, Moisés! 💪</h3>
+        <p id="celebration-subtitle" class="text-sm text-slate-300">Mais um treino concluído!</p>
+      </div>
+
+      <div class="grid grid-cols-2 gap-2.5">
+        <div class="bg-[#0f172a] border border-slate-700/80 rounded-2xl py-3 px-2">
+          <div id="celebration-exercises" class="text-lg font-extrabold text-[#10b981]">0</div>
+          <div class="text-[11px] text-slate-400 font-semibold mt-0.5">exercícios concluídos</div>
+        </div>
+        <div class="bg-[#0f172a] border border-slate-700/80 rounded-2xl py-3 px-2">
+          <div id="celebration-volume" class="text-lg font-extrabold text-[#10b981]">0 kg</div>
+          <div class="text-[11px] text-slate-400 font-semibold mt-0.5">volume total</div>
+        </div>
+      </div>
+
+      <p class="text-[11px] text-slate-500">Treino salvo no histórico. As cargas ficam guardadas na ficha para a próxima semana.</p>
+
+      <button
+        id="btn-close-celebration"
+        type="button"
+        data-close-modal="modal-celebration"
+        class="w-full py-3.5 rounded-2xl bg-[#10b981] hover:bg-emerald-400 text-slate-950 font-extrabold text-sm shadow-lg shadow-emerald-500/20 active:scale-95 transition"
+      >
+        Fechar
+      </button>
+    </div>
+  </div>
+
   <!-- ===================================================================== -->
   <!-- NOTIFICAÇÃO FLUTUANTE (TOAST)                                         -->
   <!-- ===================================================================== -->
@@ -848,7 +903,7 @@
         { id: 'ex-85', name: 'Stiff com Halteres', group: 'Pernas', videoUrl: 'https://www.youtube.com/watch?v=j8k04BKtbfI' },
         { id: 'ex-86', name: 'Face Pull na Polia', group: 'Ombros', videoUrl: 'https://www.youtube.com/watch?v=ox1ev56NtDI' },
         { id: 'ex-87', name: 'Elevação Lateral na Polia', group: 'Ombros', videoUrl: 'https://www.youtube.com/watch?v=wf9oCsrIgyw' },
-        { id: 'ex-88', name: 'Abdominal Infra no Banco', group: 'Abdômen & Panturrilha', videoUrl: 'https://www.youtube.com/watch?v=DoownCtb_ps' },
+        { id: 'ex-88', name: 'Abdominal Infra no Banco', group: 'Abdômen & Panturrilha', videoUrl: 'https://www.youtube.com/watch?v=wjuEyrRBaCY' },
         { id: 'ex-89', name: 'Caminhada Acelerada (Esteira)', group: 'Cardio', videoUrl: 'https://www.youtube.com/watch?v=9pbAzpTz2y8' },
 
         // Exercícios adicionados para completar o catálogo (90 a 113)
@@ -1258,6 +1313,103 @@
         showToast('Todos os históricos foram deletados.');
       }
 
+
+      /* ---------------------------------------------------------------------
+       * CELEBRAÇÃO AO FINALIZAR O TREINO (CONFETES EM CANVAS)
+       * -------------------------------------------------------------------*/
+      const CELEBRATION_MESSAGES = [
+        'Mais um treino concluído!',
+        'Você conseguiu!',
+        'Mais um dia vencido!',
+        'Treino feito, missão cumprida!',
+        'Constância é o segredo. Continue assim!'
+      ];
+      let confettiAnimationId = null;
+
+      function stopConfetti() {
+        if (confettiAnimationId !== null) {
+          cancelAnimationFrame(confettiAnimationId);
+          confettiAnimationId = null;
+        }
+        const canvas = document.getElementById('celebration-confetti');
+        if (canvas) {
+          const ctx = canvas.getContext('2d');
+          if (ctx) ctx.clearRect(0, 0, canvas.width, canvas.height);
+        }
+      }
+
+      function launchConfetti() {
+        const canvas = document.getElementById('celebration-confetti');
+        if (!canvas || !canvas.getContext) return;
+        if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) return;
+        stopConfetti();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.floor(window.innerWidth * dpr);
+        canvas.height = Math.floor(window.innerHeight * dpr);
+        const colors = ['#10b981', '#34d399', '#f59e0b', '#38bdf8', '#f472b6', '#facc15'];
+        const pieces = Array.from({ length: 140 }, () => ({
+          x: Math.random() * canvas.width,
+          y: -Math.random() * canvas.height * 0.6,
+          w: (5 + Math.random() * 6) * dpr,
+          h: (8 + Math.random() * 8) * dpr,
+          vy: (2.2 + Math.random() * 3.2) * dpr,
+          vx: (-1.2 + Math.random() * 2.4) * dpr,
+          angle: Math.random() * Math.PI,
+          spin: -0.12 + Math.random() * 0.24,
+          color: colors[Math.floor(Math.random() * colors.length)]
+        }));
+        const startedAt = performance.now();
+        const duration = 3200;
+        function frame(now) {
+          const elapsed = now - startedAt;
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+          const fade = elapsed > duration - 700 ? Math.max(0, (duration - elapsed) / 700) : 1;
+          ctx.globalAlpha = fade;
+          pieces.forEach(piece => {
+            piece.x += piece.vx + Math.sin((now / 350) + piece.angle) * dpr;
+            piece.y += piece.vy;
+            piece.angle += piece.spin;
+            ctx.save();
+            ctx.translate(piece.x, piece.y);
+            ctx.rotate(piece.angle);
+            ctx.fillStyle = piece.color;
+            ctx.fillRect(-piece.w / 2, -piece.h / 2, piece.w, piece.h);
+            ctx.restore();
+          });
+          ctx.globalAlpha = 1;
+          if (elapsed < duration) {
+            confettiAnimationId = requestAnimationFrame(frame);
+          } else {
+            stopConfetti();
+          }
+        }
+        confettiAnimationId = requestAnimationFrame(frame);
+      }
+
+      function showCelebration(completedCount, totalVolume) {
+        const subtitle = document.getElementById('celebration-subtitle');
+        if (subtitle) {
+          subtitle.textContent = CELEBRATION_MESSAGES[Math.floor(Math.random() * CELEBRATION_MESSAGES.length)];
+        }
+        const exercisesEl = document.getElementById('celebration-exercises');
+        if (exercisesEl) exercisesEl.textContent = String(completedCount);
+        const volumeEl = document.getElementById('celebration-volume');
+        if (volumeEl) {
+          volumeEl.textContent = Math.round(totalVolume).toLocaleString('pt-BR') + ' kg';
+        }
+        const card = document.querySelector('#modal-celebration .celebration-card');
+        if (card) {
+          card.style.animation = 'none';
+          void card.offsetWidth;
+          card.style.animation = '';
+        }
+        openModal('modal-celebration');
+        launchConfetti();
+        if (navigator.vibrate) navigator.vibrate([80, 40, 80]);
+      }
+
       function finishCurrentWorkout() {
         const dayData = appState.days[selectedDay];
         const completed = dayData.exercises.filter(ex => ex.completed);
@@ -1284,11 +1436,14 @@
           id: generateUid(), date, time: now.toLocaleTimeString('pt-BR', {hour:'2-digit', minute:'2-digit'}),
           dayKey: selectedDay, dayName: dayMeta.full, title: dayData.title || '', exercises: snapshot
         });
+        // Desmarca os concluídos, mas mantém cargas/repetições por série
+        // salvas na ficha para a próxima semana.
         dayData.exercises.forEach(ex => { ex.completed = false; });
         selectedDay = WEEKDAYS[(dayIndex + 1) % WEEKDAYS.length].key;
         saveState();
         renderApp();
-        showToast('Treino salvo no histórico. Próximo dia aberto!');
+        const totalVolume = snapshot.reduce((sum, ex) => sum + (ex.volume || 0), 0);
+        showCelebration(snapshot.length, totalVolume);
       }
 
       function getTodayKey() {
@@ -2369,13 +2524,15 @@
         document.querySelectorAll('[data-close-modal]').forEach(el => {
           el.addEventListener('click', () => {
             closeModal(el.dataset.closeModal);
+            if (el.dataset.closeModal === 'modal-celebration') stopConfetti();
           });
         });
 
         // Fechar modais com tecla Escape
         document.addEventListener('keydown', e => {
           if (e.key === 'Escape') {
-            ['modal-catalog', 'modal-youtube-link', 'modal-copy', 'modal-timer', 'modal-backup', 'modal-history', 'modal-shape-v-confirm'].forEach(closeModal);
+            ['modal-catalog', 'modal-youtube-link', 'modal-copy', 'modal-timer', 'modal-backup', 'modal-history', 'modal-shape-v-confirm', 'modal-celebration'].forEach(closeModal);
+            stopConfetti();
           }
         });
       }
