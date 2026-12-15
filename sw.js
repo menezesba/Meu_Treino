@@ -6,7 +6,7 @@
  *   atualização em segundo plano (stale-while-revalidate).
  * Os dados do treino ficam no localStorage e não passam por aqui.
  */
-const CACHE = 'meu-treino-v1';
+const CACHE = 'meu-treino-v2';
 const APP_SHELL = [
   './',
   'index.html',
