@@ -1662,15 +1662,15 @@
             : 'border-slate-700/80 bg-[#1e293b]';
 
           const fieldsHtml = isCardio ? `
-              <!-- Cardio: só uma linha, velocidade (esquerda) e tempo (direita) -->
+              <!-- Cardio: só uma linha, tempo (esquerda) e velocidade (direita) -->
               <div class="grid grid-cols-2 gap-2">
-                <label class="bg-[#0f172a] border border-slate-700/90 focus-within:border-[#10b981] rounded-xl px-3 py-2 flex flex-col">
-                  <span class="text-[10px] uppercase tracking-wider font-bold text-slate-400">Velocidade (km/h)</span>
-                  <input type="text" inputmode="decimal" data-cardio-field="speed" data-uid="${ex.uid}" value="${escapeHtml(ex.cardio?.speed || '')}" placeholder="0" aria-label="Velocidade do cardio em km/h" class="w-full bg-transparent text-lg font-extrabold text-[#10b981] placeholder-slate-600 outline-none mt-0.5" />
-                </label>
                 <label class="bg-[#0f172a] border border-slate-700/90 focus-within:border-[#10b981] rounded-xl px-3 py-2 flex flex-col">
                   <span class="text-[10px] uppercase tracking-wider font-bold text-slate-400">Tempo</span>
                   <input type="text" inputmode="text" data-cardio-field="time" data-uid="${ex.uid}" value="${escapeHtml(ex.cardio?.time || '')}" placeholder="15 min" aria-label="Tempo do cardio" class="w-full bg-transparent text-lg font-extrabold text-white placeholder-slate-600 outline-none mt-0.5" />
+                </label>
+                <label class="bg-[#0f172a] border border-slate-700/90 focus-within:border-[#10b981] rounded-xl px-3 py-2 flex flex-col">
+                  <span class="text-[10px] uppercase tracking-wider font-bold text-slate-400">Velocidade (km/h)</span>
+                  <input type="text" inputmode="decimal" data-cardio-field="speed" data-uid="${ex.uid}" value="${escapeHtml(ex.cardio?.speed || '')}" placeholder="0" aria-label="Velocidade do cardio em km/h" class="w-full bg-transparent text-lg font-extrabold text-[#10b981] placeholder-slate-600 outline-none mt-0.5" />
                 </label>
               </div>
 
@@ -2615,8 +2615,16 @@
   <!-- PWA: registro do service worker (não altera dados nem a ficha) -->
   <script>
     if ('serviceWorker' in navigator) {
+      let recarregou = false;
+      navigator.serviceWorker.addEventListener('controllerchange', () => {
+        if (recarregou) return;
+        recarregou = true;
+        window.location.reload();
+      });
       window.addEventListener('load', () => {
-        navigator.serviceWorker.register('sw.js').catch(() => {});
+        navigator.serviceWorker.register('sw.js?v=3', { updateViaCache: 'none' })
+          .then((reg) => reg.update())
+          .catch(() => {});
       });
     }
   </script>

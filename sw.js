@@ -6,7 +6,7 @@
  *   atualização em segundo plano (stale-while-revalidate).
  * Os dados do treino ficam no localStorage e não passam por aqui.
  */
-const CACHE = 'meu-treino-v2';
+const CACHE = 'meu-treino-v3';
 const APP_SHELL = [
   './',
   'index.html',
@@ -44,7 +44,7 @@ self.addEventListener('fetch', (event) => {
   if (isPage) {
     // Network-first: sempre tenta a versão mais nova do app.
     event.respondWith(
-      fetch(request)
+      fetch(request, { cache: 'no-store' })
         .then((response) => {
           const copy = response.clone();
           caches.open(CACHE).then((cache) => cache.put('index.html', copy));
@@ -59,7 +59,7 @@ self.addEventListener('fetch', (event) => {
   // responde do cache e atualiza em segundo plano.
   event.respondWith(
     caches.match(request).then((cached) => {
-      const network = fetch(request)
+      const network = fetch(request, { cache: 'no-store' })
         .then((response) => {
           if (response && (response.ok || response.type === 'opaque')) {
             const copy = response.clone();
