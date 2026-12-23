@@ -1044,6 +1044,15 @@
         return 90;
       }
 
+      function isCardioExercise(ex) {
+        if (!ex) return false;
+        if (ex.group === 'Cardio') return true;
+        const name = normalizeText(ex.name);
+        return name.includes('caminhada') || name.includes('corrida na esteira') ||
+          name.includes('bicicleta ergometrica') || name.includes('eliptico') ||
+          name.includes('remo ergometro');
+      }
+
       // Garante setLogs (carga/reps por série) e restSeconds em qualquer
       // exercício, migrando a carga única antiga para a primeira série.
       function normalizeExercise(ex) {
@@ -1060,6 +1069,16 @@
           logs[0].weight = String(ex.weight);
         }
         ex.setLogs = logs;
+        if (isCardioExercise(ex)) {
+          const cardio = (ex.cardio && typeof ex.cardio === 'object') ? ex.cardio : {};
+          ex.cardio = {
+            speed: cardio.speed != null ? String(cardio.speed) : '',
+            time: cardio.time != null && String(cardio.time) !== ''
+              ? String(cardio.time)
+              : (String(ex.reps || '').toLowerCase().includes('min') ? String(ex.reps) : '')
+          };
+          ex.restSeconds = 0;
+        }
         const rest = parseInt(ex.restSeconds, 10);
         ex.restSeconds = Number.isFinite(rest) && rest >= 0 ? rest : defaultRestSeconds(ex);
         syncExerciseWeight(ex);
@@ -1087,6 +1106,12 @@
       }
 
       function formatSetLogs(ex) {
+        if (isCardioExercise(ex) && ex.cardio && (ex.cardio.speed || ex.cardio.time)) {
+          const parts = [];
+          if (ex.cardio.speed) parts.push(`Velocidade: ${ex.cardio.speed} km/h`);
+          if (ex.cardio.time) parts.push(`Tempo: ${ex.cardio.time}`);
+          return parts.join(' • ');
+        }
         if (!ex || !Array.isArray(ex.setLogs)) return '';
         const parts = ex.setLogs
           .map(log => {
@@ -1287,8 +1312,8 @@
           const exercises = Array.isArray(item.exercises) ? item.exercises : [];
           const exerciseHtml = exercises.map(ex => `
             <div class="flex items-start justify-between gap-3 py-2 border-t border-slate-700/60">
-              <div class="min-w-0"><div class="text-xs font-bold text-slate-100">${escapeHtml(ex.name)}</div><div class="text-[11px] text-slate-400 mt-0.5">${escapeHtml(ex.sets || 'Séries não informadas')} séries • ${escapeHtml(ex.reps || 'Reps não informadas')} reps</div>${formatSetLogs(ex) ? `<div class="text-[11px] text-emerald-300/90 mt-0.5">${escapeHtml(formatSetLogs(ex))}${ex.volume ? ` • Volume: ${escapeHtml(ex.volume)} kg` : ''}</div>` : ''}${ex.notes ? `<div class="text-[11px] text-slate-500 mt-0.5">${escapeHtml(ex.notes)}</div>` : ''}</div>
-              <div class="text-xs font-extrabold text-[#10b981] whitespace-nowrap">${escapeHtml(ex.weight || 'Sem carga')} ${ex.weight ? 'kg' : ''}</div>
+              <div class="min-w-0"><div class="text-xs font-bold text-slate-100">${escapeHtml(ex.name)}</div>${isCardioExercise(ex) ? '' : `<div class="text-[11px] text-slate-400 mt-0.5">${escapeHtml(ex.sets || 'Séries não informadas')} séries • ${escapeHtml(ex.reps || 'Reps não informadas')} reps</div>`}${formatSetLogs(ex) ? `<div class="text-[11px] text-emerald-300/90 mt-0.5">${escapeHtml(formatSetLogs(ex))}${ex.volume ? ` • Volume: ${escapeHtml(ex.volume)} kg` : ''}</div>` : ''}${ex.notes ? `<div class="text-[11px] text-slate-500 mt-0.5">${escapeHtml(ex.notes)}</div>` : ''}</div>
+              ${isCardioExercise(ex) ? '' : `<div class="text-xs font-extrabold text-[#10b981] whitespace-nowrap">${escapeHtml(ex.weight || 'Sem carga')} ${ex.weight ? 'kg' : ''}</div>`}
             </div>`).join('');
           return `<article class="rounded-2xl bg-[#1e293b] border border-slate-700 p-3.5">
             <div class="flex items-start justify-between gap-2 mb-2">
@@ -1437,8 +1462,9 @@
             name: ex.name, group: ex.group || '', sets: ex.sets || '', reps: ex.reps || '',
             weight: ex.weight || '', notes: ex.notes || '', videoUrl: resolveYouTubeUrl(ex),
             setLogs: ex.setLogs.map(l => ({ weight: l.weight || '', reps: l.reps || '' })),
+            cardio: isCardioExercise(ex) ? { speed: ex.cardio?.speed || '', time: ex.cardio?.time || '' } : null,
             restSeconds: ex.restSeconds,
-            volume: Math.round(exerciseVolume(ex))
+            volume: isCardioExercise(ex) ? 0 : Math.round(exerciseVolume(ex))
           };
         });
         if (!Array.isArray(appState.history)) appState.history = [];
@@ -1628,89 +1654,27 @@
           const isLast = index === exercises.length - 1;
           const badgeClass = GROUP_COLORS[ex.group] || 'bg-slate-700/60 text-slate-300 border-slate-600';
           const ytUrl = resolveYouTubeUrl(ex);
+          const isCardio = isCardioExercise(ex);
           const hasCustomUrl = Boolean(ex.customUrl && ex.customUrl.trim());
 
           const cardStyle = ex.completed
             ? 'border-[#10b981]/50 bg-emerald-950/25'
             : 'border-slate-700/80 bg-[#1e293b]';
 
-          return `
-            <article
-              class="rounded-2xl border p-4 space-y-3.5 transition-all duration-200 shadow-lg shadow-slate-950/30 ${cardStyle}"
-              data-uid="${ex.uid}"
-            >
-              <!-- Topo do Card: Check-in + Nome + Grupo + Reordenar/Remover -->
-              <div class="flex items-start gap-3">
-                <button
-                  type="button"
-                  data-action="toggle-complete"
-                  data-uid="${ex.uid}"
-                  aria-label="Marcar ${escapeHtml(ex.name)} como concluído"
-                  class="mt-0.5 w-8 h-8 shrink-0 rounded-xl border-2 flex items-center justify-center active:scale-90 transition ${
-                    ex.completed
-                      ? 'bg-[#10b981] border-emerald-400 text-slate-950'
-                      : 'bg-[#0f172a] border-slate-600 hover:border-[#10b981]/70 text-transparent'
-                  }"
-                >
-                  <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="m4.5 12.75 6 6 9-13.5" />
-                  </svg>
-                </button>
-
-                <div class="flex-1 min-w-0">
-                  <h3 class="text-[15px] font-bold leading-snug break-words transition ${
-                    ex.completed ? 'line-through text-slate-400' : 'text-white'
-                  }">
-                    ${escapeHtml(ex.name)}
-                  </h3>
-                  <div class="flex items-center flex-wrap gap-1.5 mt-1">
-                    <span class="inline-block text-[11px] font-semibold px-2 py-0.5 rounded-md border ${badgeClass}">
-                      ${escapeHtml(ex.group)}
-                    </span>
-                    ${hasCustomUrl ? '<span class="text-[10px] font-semibold text-amber-300 bg-amber-500/10 border border-amber-500/25 px-1.5 py-0.5 rounded-md">Link personalizado</span>' : ''}
-                  </div>
-                </div>
-
-                <!-- Controles: Subir, Descer, Remover -->
-                <div class="flex items-center gap-1 shrink-0">
-                  <button
-                    type="button"
-                    data-action="move-up"
-                    data-uid="${ex.uid}"
-                    ${isFirst ? 'disabled' : ''}
-                    aria-label="Mover para cima"
-                    class="p-1.5 rounded-lg bg-[#0f172a] border border-slate-700 text-slate-400 hover:text-white disabled:opacity-25 disabled:pointer-events-none active:scale-90 transition"
-                  >
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-                      <path stroke-linecap="round" stroke-linejoin="round" d="m4.5 15.75 7.5-7.5 7.5 7.5" />
-                    </svg>
-                  </button>
-                  <button
-                    type="button"
-                    data-action="move-down"
-                    data-uid="${ex.uid}"
-                    ${isLast ? 'disabled' : ''}
-                    aria-label="Mover para baixo"
-                    class="p-1.5 rounded-lg bg-[#0f172a] border border-slate-700 text-slate-400 hover:text-white disabled:opacity-25 disabled:pointer-events-none active:scale-90 transition"
-                  >
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-                      <path stroke-linecap="round" stroke-linejoin="round" d="m19.5 8.25-7.5 7.5-7.5-7.5" />
-                    </svg>
-                  </button>
-                  <button
-                    type="button"
-                    data-action="remove"
-                    data-uid="${ex.uid}"
-                    aria-label="Remover exercício"
-                    class="p-1.5 rounded-lg bg-[#0f172a] border border-slate-700 text-slate-400 hover:text-[#ef4444] hover:border-red-500/40 active:scale-90 transition"
-                  >
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-                      <path stroke-linecap="round" stroke-linejoin="round" d="m14.74 9-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 0 1-2.244 2.077H8.084a2.25 2.25 0 0 1-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 0 0-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 0 1 3.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 0 0-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 0 0-7.5 0" />
-                    </svg>
-                  </button>
-                </div>
+          const fieldsHtml = isCardio ? `
+              <!-- Cardio: só uma linha, velocidade (esquerda) e tempo (direita) -->
+              <div class="grid grid-cols-2 gap-2">
+                <label class="bg-[#0f172a] border border-slate-700/90 focus-within:border-[#10b981] rounded-xl px-3 py-2 flex flex-col">
+                  <span class="text-[10px] uppercase tracking-wider font-bold text-slate-400">Velocidade (km/h)</span>
+                  <input type="text" inputmode="decimal" data-cardio-field="speed" data-uid="${ex.uid}" value="${escapeHtml(ex.cardio?.speed || '')}" placeholder="0" aria-label="Velocidade do cardio em km/h" class="w-full bg-transparent text-lg font-extrabold text-[#10b981] placeholder-slate-600 outline-none mt-0.5" />
+                </label>
+                <label class="bg-[#0f172a] border border-slate-700/90 focus-within:border-[#10b981] rounded-xl px-3 py-2 flex flex-col">
+                  <span class="text-[10px] uppercase tracking-wider font-bold text-slate-400">Tempo</span>
+                  <input type="text" inputmode="text" data-cardio-field="time" data-uid="${ex.uid}" value="${escapeHtml(ex.cardio?.time || '')}" placeholder="15 min" aria-label="Tempo do cardio" class="w-full bg-transparent text-lg font-extrabold text-white placeholder-slate-600 outline-none mt-0.5" />
+                </label>
               </div>
 
+          ` : `
               <!-- Campos Grandes para Toque: Séries, Repetições, Carga (kg) -->
               <div class="grid grid-cols-3 gap-2">
                 <label class="bg-[#0f172a] border border-slate-700/90 focus-within:border-[#10b981] rounded-xl px-3 py-2 flex flex-col">
@@ -1800,6 +1764,87 @@
               >
                 <span>⏱ Iniciar descanso de ${ex.restSeconds}s</span>
               </button>` : ''}
+
+          `;
+
+          return `
+            <article
+              class="rounded-2xl border p-4 space-y-3.5 transition-all duration-200 shadow-lg shadow-slate-950/30 ${cardStyle}"
+              data-uid="${ex.uid}"
+            >
+              <!-- Topo do Card: Check-in + Nome + Grupo + Reordenar/Remover -->
+              <div class="flex items-start gap-3">
+                <button
+                  type="button"
+                  data-action="toggle-complete"
+                  data-uid="${ex.uid}"
+                  aria-label="Marcar ${escapeHtml(ex.name)} como concluído"
+                  class="mt-0.5 w-8 h-8 shrink-0 rounded-xl border-2 flex items-center justify-center active:scale-90 transition ${
+                    ex.completed
+                      ? 'bg-[#10b981] border-emerald-400 text-slate-950'
+                      : 'bg-[#0f172a] border-slate-600 hover:border-[#10b981]/70 text-transparent'
+                  }"
+                >
+                  <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="m4.5 12.75 6 6 9-13.5" />
+                  </svg>
+                </button>
+
+                <div class="flex-1 min-w-0">
+                  <h3 class="text-[15px] font-bold leading-snug break-words transition ${
+                    ex.completed ? 'line-through text-slate-400' : 'text-white'
+                  }">
+                    ${escapeHtml(ex.name)}
+                  </h3>
+                  <div class="flex items-center flex-wrap gap-1.5 mt-1">
+                    <span class="inline-block text-[11px] font-semibold px-2 py-0.5 rounded-md border ${badgeClass}">
+                      ${escapeHtml(ex.group)}
+                    </span>
+                    ${hasCustomUrl ? '<span class="text-[10px] font-semibold text-amber-300 bg-amber-500/10 border border-amber-500/25 px-1.5 py-0.5 rounded-md">Link personalizado</span>' : ''}
+                  </div>
+                </div>
+
+                <!-- Controles: Subir, Descer, Remover -->
+                <div class="flex items-center gap-1 shrink-0">
+                  <button
+                    type="button"
+                    data-action="move-up"
+                    data-uid="${ex.uid}"
+                    ${isFirst ? 'disabled' : ''}
+                    aria-label="Mover para cima"
+                    class="p-1.5 rounded-lg bg-[#0f172a] border border-slate-700 text-slate-400 hover:text-white disabled:opacity-25 disabled:pointer-events-none active:scale-90 transition"
+                  >
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="m4.5 15.75 7.5-7.5 7.5 7.5" />
+                    </svg>
+                  </button>
+                  <button
+                    type="button"
+                    data-action="move-down"
+                    data-uid="${ex.uid}"
+                    ${isLast ? 'disabled' : ''}
+                    aria-label="Mover para baixo"
+                    class="p-1.5 rounded-lg bg-[#0f172a] border border-slate-700 text-slate-400 hover:text-white disabled:opacity-25 disabled:pointer-events-none active:scale-90 transition"
+                  >
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="m19.5 8.25-7.5 7.5-7.5-7.5" />
+                    </svg>
+                  </button>
+                  <button
+                    type="button"
+                    data-action="remove"
+                    data-uid="${ex.uid}"
+                    aria-label="Remover exercício"
+                    class="p-1.5 rounded-lg bg-[#0f172a] border border-slate-700 text-slate-400 hover:text-[#ef4444] hover:border-red-500/40 active:scale-90 transition"
+                  >
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="m14.74 9-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 0 1-2.244 2.077H8.084a2.25 2.25 0 0 1-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 0 0-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 0 1 3.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 0 0-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 0 0-7.5 0" />
+                    </svg>
+                  </button>
+                </div>
+              </div>
+
+              ${fieldsHtml}
 
               <!-- Observações -->
               <div>
@@ -1952,11 +1997,12 @@
           exerciseId: catalogItem.id,
           name: catalogItem.name,
           group: catalogItem.group,
-          sets: '4',
-          reps: '12',
+          sets: catalogItem.group === 'Cardio' ? '1' : '4',
+          reps: catalogItem.group === 'Cardio' ? '' : '12',
           weight: '',
           setLogs: [],
-          restSeconds: typeof catalogItem.rest === 'number' ? catalogItem.rest : null,
+          cardio: catalogItem.group === 'Cardio' ? { speed: '', time: '' } : null,
+          restSeconds: catalogItem.group === 'Cardio' ? 0 : (typeof catalogItem.rest === 'number' ? catalogItem.rest : null),
           notes: catalogItem.notes || '',
           videoUrl: catalogItem.videoUrl || '',
           customUrl: catalogItem.customUrl || '',
@@ -2280,6 +2326,16 @@
 
         // Edição inline de Séries, Reps, Descanso e Observações
         workoutListEl.addEventListener('input', e => {
+          const cardioInput = e.target.closest('input[data-cardio-field]');
+          if (cardioInput) {
+            const ex = appState.days[selectedDay].exercises.find(item => item.uid === cardioInput.dataset.uid);
+            if (!ex) return;
+            normalizeExercise(ex);
+            ex.cardio[cardioInput.dataset.cardioField] = cardioInput.value;
+            saveState();
+            return;
+          }
+
           const setInput = e.target.closest('input[data-set-field]');
           if (setInput) {
             const ex = appState.days[selectedDay].exercises.find(item => item.uid === setInput.dataset.uid);
